@@ -77,3 +77,17 @@ class ProductController:
         return make_response(jsonify({
             "products": products
         }), 200)
+
+    @staticmethod
+    def restock_product(body, product_id):
+        quantity = body.get('quantity') if body else None
+        product, error_message = ProductService.restock_product(product_id, quantity)
+
+        if error_message:
+            status = 404 if error_message == "Product not found" else 400
+            return make_response(jsonify({"message": error_message}), status)
+
+        return make_response(jsonify({
+            "message": "Product restocked successfully",
+            "product": product.to_dict()
+        }), 200)

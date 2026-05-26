@@ -81,6 +81,26 @@ class ProductService:
             return None, str(e)
     
     @staticmethod
+    def restock_product(product_id, quantity):
+        try:
+            if quantity is None or int(quantity) <= 0:
+                return None, "Quantity must be a positive integer"
+
+            product = Product.query.filter_by(id=product_id).first()
+            if not product:
+                return None, "Product not found"
+
+            product.quantity += int(quantity)
+            if product.quantity > 0:
+                product.status = "Ativo"
+
+            db.session.commit()
+            return product, None
+        except Exception as e:
+            db.session.rollback()
+            return None, str(e)
+
+    @staticmethod
     def get_low_stock_products(limit: int = 5, threshold: int = 10):
         try:
             products = (
