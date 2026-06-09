@@ -1,8 +1,6 @@
 from datetime import datetime, timedelta
 from src.Infrastructure.Model.sale_model import Sale
 from src.Infrastructure.Model.product_model import Product
-from src.Application.Service.stock_movement_service import StockMovementService
-from src.Domain.stock_movement import StockMovementDomain
 from src.config.data_base import db
 
 class SaleService:
@@ -12,43 +10,30 @@ class SaleService:
             product = Product.query.filter_by(id=sale.product_id).first()
             if not product:
                 return None, "Product not found"
-
+            
             if int(sale.quantity) > int(product.quantity):
                 return None, f"Insufficient quantity. Available: {product.quantity}, Requested: {sale.quantity}"
-
+            
             sale.price = product.price * sale.quantity
-
-            quantity_before = int(product.quantity)
+            
             product.quantity -= sale.quantity
-
+            
             if product.quantity == 0:
                 product.status = "Inativo"
 
             sale.price = product.price * sale.quantity
-
+            
             new_sale = Sale(
                 seller_id=sale.seller_id,
                 product_id=sale.product_id,
                 quantity=sale.quantity,
                 price=sale.price
             )
-
+            
             db.session.add(new_sale)
-
-            # Registra a saída de estoque na mesma transação da venda
-            StockMovementService.record(StockMovementDomain(
-                product_id=product.id,
-                seller_id=sale.seller_id,
-                movement_type=StockMovementDomain.SAIDA,
-                quantity=int(sale.quantity),
-                quantity_before=quantity_before,
-                quantity_after=int(product.quantity),
-                reason="Baixa por venda"
-            ))
-
             db.session.commit()
             return new_sale, None
-
+            
         except Exception as e:
             db.session.rollback()
             return None, str(e)
@@ -57,11 +42,11 @@ class SaleService:
     def get_all_sales(period='all'):
         try:
             query = Sale.query
-
+            
             if period != 'all':
                 from datetime import datetime, timedelta
                 now = datetime.now()
-
+                
                 if period == 'today':
                     start_date = datetime(now.year, now.month, now.day)
                     end_date = start_date + timedelta(days=1)
@@ -73,14 +58,14 @@ class SaleService:
                     end_date = datetime.now()
                 else:
                     return []
-
-                query = query.filter(Sale.created_at >= start_date, Sale.created_at < end_date, Sale.is_active == True)
-
+                
+                query = query.filter(Sale.created_at >= start_date, Sale.created_at < end_date)
+            
             sales = query.all()
             return [sale.to_dict() for sale in sales]
         except Exception as e:
             return None
-
+        
     @staticmethod
     def get_sale_by_id(sale_id):
         try:
@@ -88,8 +73,8 @@ class SaleService:
             return sale.to_dict()
         except Exception as e:
             return None
-
-
+        
+        
     @staticmethod
     def update_sale(sale_id, sale_domain):
         sale = Sale.query.get(sale_id)
@@ -102,7 +87,7 @@ class SaleService:
             sale.price = sale_domain.price
 
             db.session.commit()
-            return sale, None
+            return sale, None 
         except Exception as e:
             db.session.rollback()
             return None, str(e)
@@ -121,21 +106,6 @@ class SaleService:
         except Exception as e:
             db.session.rollback()
             return None
-
-    @staticmethod
-    def toggle_active_sale(sale_id):
-        try:
-            sale = Sale.query.filter_by(id=sale_id).first()
-
-            if not sale:
-                return None, "Sale not found"
-
-            sale.is_active = not sale.is_active
-            db.session.commit()
-            return sale, None
-        except Exception as e:
-            db.session.rollback()
-            return None, str(e)
 
     @staticmethod
     def get_top_selling_products(limit: int = 5):
@@ -191,7 +161,7 @@ class SaleService:
         revenue_today = SaleService.sum_sales_between(start_today, end_today)
         revenue_yesterday = SaleService.sum_sales_between(start_yesterday, start_today)
         revenue_week = SaleService.sum_sales_between(start_week, end_today)
-
+        
         items_today = SaleService.sum_items_between(start_today, end_today)
         items_yesterday = SaleService.sum_items_between(start_yesterday, start_today)
         items_week = SaleService.sum_items_between(start_week, end_today)

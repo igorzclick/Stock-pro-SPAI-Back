@@ -20,19 +20,19 @@ class SaleController:
 
         if error_message:
             return make_response(jsonify({"message": error_message}), 400)
-
+        
         return make_response(jsonify({
             "message": "Sale created successfully",
             "sale": created_sale.to_dict()
         }), 201)
-
+    
     @staticmethod
     def get_all_sales():
         from flask import request
-
+        
         period = request.args.get('period', 'all')
         sales = SaleService.get_all_sales(period)
-
+        
         if sales is None:
             return make_response(jsonify({"message": "Could not retrieve sales"}), 500)
         return make_response(jsonify({
@@ -47,7 +47,7 @@ class SaleController:
         return make_response(jsonify({
             "sale": sale
         }), 200)
-
+    
     @staticmethod
     def update_sale(body, sale_id):
         sale_domain = SaleDomain(
@@ -57,13 +57,13 @@ class SaleController:
             price=body.get('price')
         )
         sale, error_message = SaleService.update_sale(sale_id, sale_domain)
-
+        
         if error_message:
             return make_response(jsonify({"message": error_message}), 400)
-
+        
         if not sale:
             return make_response(jsonify({"message": "Sale not found or update failed"}), 404)
-
+        
         return make_response(jsonify({
             "message": "Sale updated successfully",
             "sale": sale.to_dict()
@@ -77,21 +77,7 @@ class SaleController:
         return make_response(jsonify({
             "message": message,
         }), 200)
-
-    @staticmethod
-    def toggle_active_sale(sale_id):
-        sale, error_message = SaleService.toggle_active_sale(sale_id)
-
-        if error_message:
-            return make_response(jsonify({"message": error_message}), 400)
-        if not sale:
-            return make_response(jsonify({"message": "Sale not found"}), 404)
-
-        return make_response(jsonify({
-            "message": "Sale active flag toggled",
-            "sale": sale.to_dict()
-        }), 200)
-
+    
     @staticmethod
     def get_top_selling_products():
         products = SaleService.get_top_selling_products(limit=5)

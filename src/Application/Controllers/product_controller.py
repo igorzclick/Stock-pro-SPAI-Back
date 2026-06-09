@@ -1,6 +1,6 @@
 from flask_jwt_extended import get_jwt_identity
 from flask import make_response, jsonify
-from src.Application.Service.product_service import ProductService
+from src.Application.Service.product_service import ProductService, PRODUCT_HAS_ASSOCIATED_SALES
 from src.Domain.product import ProductDomain
 
 class ProductController:
@@ -64,9 +64,15 @@ class ProductController:
     
     @staticmethod
     def delete_product(product_id):
-        product, message = ProductService.delete_product(product_id)
-        if not product:
-            return make_response(jsonify({"message": message}), 404)
+        success, message = ProductService.delete_product(product_id)
+        if not success:
+            if message == "Product not found":
+                return make_response(jsonify({"message": message}), 404)
+            if message == PRODUCT_HAS_ASSOCIATED_SALES:
+                return make_response(jsonify({
+                    "message": "Não é possível excluir este produto pois existem vendas associadas a ele."
+                }), 409)
+            return make_response(jsonify({"message": message}), 400)
         return make_response(jsonify({
             "message": message,
         }), 200)
@@ -76,18 +82,4 @@ class ProductController:
         products = ProductService.get_low_stock_products(limit=5, threshold=10)
         return make_response(jsonify({
             "products": products
-        }), 200)
-
-    @staticmethod
-    def restock_product(body, product_id):
-        quantity = body.get('quantity') if body else None
-        product, error_message = ProductService.restock_product(product_id, quantity)
-
-        if error_message:
-            status = 404 if error_message == "Product not found" else 400
-            return make_response(jsonify({"message": error_message}), status)
-
-        return make_response(jsonify({
-            "message": "Product restocked successfully",
-            "product": product.to_dict()
         }), 200)
