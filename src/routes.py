@@ -6,6 +6,7 @@ from src.Application.Controllers.seller_controller import SellerController
 from src.Application.Controllers.user_controller import UserController
 from src.Application.Controllers.product_controller import ProductController
 from src.Application.Controllers.sale_controller import SaleController
+from src.Application.Controllers.stock_movement_controller import StockMovementController
 from src.Application.Dto.seller_dto import SellerRegisterSchema
 from src.config.data_base import db
 
@@ -173,3 +174,19 @@ def init_routes(app):
         if not user_id:
             return make_response(jsonify({"message": "Access denied. You must be logged in to toggle a sale."}), 403)
         return SaleController.toggle_active_sale(sale_id)
+
+    @app.route("/stock-movement", methods=['GET'])
+    @jwt_required()
+    def get_stock_movements():
+        user_id = get_jwt_identity()
+        if not user_id:
+            return make_response(jsonify({"message": "Access denied. You must be logged in to retrieve stock movements."}), 403)
+        return StockMovementController.get_movements()
+
+    @app.route("/stock-movement/export", methods=['GET'])
+    @jwt_required()
+    def export_stock_movements():
+        user_id = get_jwt_identity()
+        if not user_id:
+            return make_response(jsonify({"message": "Access denied. You must be logged in to export stock movements."}), 403)
+        return StockMovementController.export_movements()

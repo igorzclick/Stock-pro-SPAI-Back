@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 from src.Infrastructure.Model.sale_model import Sale
 from src.Infrastructure.Model.product_model import Product
+from src.Application.Service.stock_movement_service import StockMovementService
+from src.Domain.stock_movement import StockMovementDomain
 from src.config.data_base import db
 
 class SaleService:
@@ -16,6 +18,7 @@ class SaleService:
 
             sale.price = product.price * sale.quantity
 
+            quantity_before = int(product.quantity)
             product.quantity -= sale.quantity
 
             if product.quantity == 0:
@@ -31,6 +34,18 @@ class SaleService:
             )
 
             db.session.add(new_sale)
+
+            # Registra a saída de estoque na mesma transação da venda
+            StockMovementService.record(StockMovementDomain(
+                product_id=product.id,
+                seller_id=sale.seller_id,
+                movement_type=StockMovementDomain.SAIDA,
+                quantity=int(sale.quantity),
+                quantity_before=quantity_before,
+                quantity_after=int(product.quantity),
+                reason="Baixa por venda"
+            ))
+
             db.session.commit()
             return new_sale, None
 
